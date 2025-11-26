@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exercise Summary</title>
+<style>
+body { font-family: Arial; text-align:center; background:#f9f9f9; margin:0; padding:20px;}
+h2 { margin-bottom:20px; }
+p { font-size:20px; margin:10px 0;}
+button { padding:14px 20px; margin-top:20px; font-size:18px; border-radius:10px; border:none; cursor:pointer; background:#008c3c; color:white;}
+</style>
+</head>
+<body>
+
+<h2>Session Summary</h2>
+
+<p id="exerciseText"></p>
+<p id="repsText"></p>
+<p id="timeText"></p>
+
+<button onclick="goBack()">Back to Start</button>
+
+<script>
+const config = JSON.parse(localStorage.getItem("exerciseConfig")) || {exercise:"Exercise", repDuration:5, numReps:10, restDuration:3};
+const repsDone = parseInt(localStorage.getItem("exerciseReps")) || 0;
+
+document.getElementById("exerciseText").innerText = `Exercise: ${config.exercise}`;
+document.getElementById("repsText").innerText = `Repetitions completed: ${repsDone}`;
+
+// Calculate total time
+let totalSeconds = 0;
+for(let i=0;i<repsDone;i++){
+  totalSeconds += config.repDuration;
+  if(i<repsDone-1) totalSeconds += config.restDuration;
+}
+let minutes = Math.floor(totalSeconds/60);
+let seconds = totalSeconds%60;
+document.getElementById("timeText").innerText = `Total time: ${minutes} min ${seconds} sec`;
+
+function goBack(){ location.href="index.html"; }
+
+</script>
+</body>
+</html>

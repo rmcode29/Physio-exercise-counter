@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exercise Session</title>
+<style>
+body { font-family: Arial; text-align:center; background:#f2f2f2; padding:20px;}
+#exerciseName { font-size:28px; font-weight:bold; margin-bottom:15px;}
+#display { font-size:38px; font-weight:bold; margin:20px 0;}
+#repCount { font-size:20px; margin-bottom:20px;}
+button { width:90%; padding:14px; font-size:20px; margin:10px 0; border-radius:10px; border:none; cursor:pointer;}
+#startBtn { background:#008c3c; color:white;}
+#stopBtn { background:#cc0000; color:white;}
+#backBtn { background:#666; color:white;}
+</style>
+</head>
+<body>
+
+<h2 id="exerciseName">Exercise</h2>
+<div id="display">Ready</div>
+<div id="repCount">Rep: 0 / 0</div>
+
+<button id="startBtn">Start Session</button>
+<button id="stopBtn">Stop</button>
+<button id="backBtn" onclick="goBack()">Back</button>
+
+<script>
+let running = false;
+let currentRep = 0;
+let wakeLock = null;
+let config = JSON.parse(localStorage.getItem("exerciseConfig")) || {
+  exercise: "Exercise", repDuration:5, numReps:10, restDuration:3
+};
+
+document.getElementById("exerciseName").innerText = config.exercise;
+document.getElementById("repCount").innerText = `Rep: 0 / ${config.numReps}`;
+
+// Wake Lock
+async function enableWakeLock() {
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); }
+  catch(e){ console.log("WakeLock error:", e);}
+}
+document.addEventListener("visibilitychange", async () => {
+  if(wakeLock && document.visibilityState === "visible") enableWakeLock();
+});
+
+// Speak helper
+function speak(text){
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.rate=0.8; msg.pitch=0.9; msg.volume=1;
+  speechSynthesis.speak(msg);
+}
+
+// Wait helper
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function startSession(){
+  if(running) return;
+  running = true;
+  currentRep = 0;
+  enableWakeLock();
+
+  while(running && currentRep < config.numReps){
+    currentRep++;
+    document.getElementById("repCount").innerText = `Rep: ${currentRep} / ${config.numReps}`;
+    
+    // Announce exercise & rep
+    speak(`${config.exercise} - Rep ${currentRep}`);
+    await wait(700);
+
+    // Count seconds for rep
+    for(let i=1;i<=config.repDuration && running;i++){
+      document.getElementById("display").innerText = i;
+      speak(`${i}`);
+      await wait(1000);
+    }
+
+    // Rest between reps
+    if(currentRep < config.numReps && config.restDuration>0){
+      speak(`Rest`);
+      document.getElementById("display").innerText = "Rest";
+      await wait(config.restDuration*1000);
+    }
+  }
+
+  // Save completed reps
+  localStorage.setItem("exerciseReps", currentRep || 0);
+
+  // Navigate to summary
+  setTimeout(()=>location.href="summary.html",50);
+}
+
+function stopSession(){
+  running=false;
+  speechSynthesis.cancel();
+  if(wakeLock){ wakeLock.release(); wakeLock=null; }
+  localStorage.setItem("exerciseReps", currentRep || 0);
+  setTimeout(()=>location.href="summary.html",50);
+}
+
+function goBack(){
+  running=false;
+  speechSynthesis.cancel();
+  if(wakeLock){ wakeLock.release(); wakeLock=null; }
+  location.href="index.html";
+}
+
+document.getElementById("startBtn").onclick=startSession;
+document.getElementById("stopBtn").onclick=stopSession;
+
+</script>
+</body>
+</html>
